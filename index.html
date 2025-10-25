@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Multi-Room Chat App</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="username-container" id="username-container">
+      <h2>Join a Chat Room</h2>
+      <input type="text" id="username" placeholder="Enter your name" />
+
+      <select id="room">
+        <option value="General">General</option>
+        <option value="Sports">Sports</option>
+        <option value="Coding">Coding</option>
+        <option value="Music">Music</option>
+      </select>
+
+      <button id="join-btn">Join Chat</button>
+    </div>
+
+    <div class="chat-container hidden" id="chat-container">
+      <h3 id="room-name"></h3>
+      <ul id="messages"></ul>
+      <form id="form">
+        <input id="input" autocomplete="off" placeholder="Type a message..." />
+        <button>Send</button>
+      </form>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+      const socket = io();
+
+      const usernameContainer = document.getElementById("username-container");
+      const chatContainer = document.getElementById("chat-container");
+      const usernameInput = document.getElementById("username");
+      const roomSelect = document.getElementById("room");
+      const joinBtn = document.getElementById("join-btn");
+      const form = document.getElementById("form");
+      const input = document.getElementById("input");
+      const messages = document.getElementById("messages");
+      const roomName = document.getElementById("room-name");
+
+      let username = "";
+      let room = "";
+
+      // Join chat room
+      joinBtn.addEventListener("click", () => {
+        const enteredName = usernameInput.value.trim();
+        const selectedRoom = roomSelect.value;
+
+        if (enteredName !== "") {
+          username = enteredName;
+          room = selectedRoom;
+          socket.emit("joinRoom", { username, room });
+
+          roomName.textContent = `Room: ${room}`;
+          usernameContainer.classList.add("hidden");
+          chatContainer.classList.remove("hidden");
+        } else {
+          alert("Please enter a username first!");
+        }
+      });
+
+      // Send message
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (input.value && username) {
+          socket.emit("chat message", { username, message: input.value, room });
+          input.value = "";
+        }
+      });
+
+      // Receive message
+      socket.on("chat message", (data) => {
+        const li = document.createElement("li");
+        li.innerHTML = `<strong>${data.username}:</strong> ${data.message}`;
+        messages.appendChild(li);
+        messages.scrollTop = messages.scrollHeight;
+      });
+
+      // Notifications
+      socket.on("user joined", (name) => {
+        const li = document.createElement("li");
+        li.textContent = `${name} joined the chat`;
+        li.classList.add("system-message");
+        messages.appendChild(li);
+      });
+
+      socket.on("user left", (name) => {
+        const li = document.createElement("li");
+        li.textContent = `${name} left the chat`;
+        li.classList.add("system-message");
+        messages.appendChild(li);
+      });
+    </script>
+  </body>
+</html>
